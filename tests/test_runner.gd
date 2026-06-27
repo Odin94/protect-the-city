@@ -63,6 +63,12 @@ func _test_game_integration() -> void:
 	_check(get_nodes_in_group("workers").size() == 2, "a run starts with two workers")
 	_check(get_nodes_in_group("resource_nodes").size() == 17, "the map has three tree clusters and two mines")
 	_check(game.bank.gold == 250 and game.bank.wood == 200, "starting resources match the design")
+	_check(game.camera.zoom.x > 1.0, "the first map starts with a closer camera")
+	var camera_before_pan: Vector2 = game.camera.position
+	var pan_event := InputEventPanGesture.new()
+	pan_event.delta = Vector2(-2.0, -1.0)
+	game._unhandled_input(pan_event)
+	_check(game.camera.position != camera_before_pan, "two-finger pan gestures move the strategy camera")
 
 	var path: PackedVector2Array = game.get_worker_path(Vector2(2500, 1650), Vector2(1400, 1500))
 	_check(not path.is_empty(), "worker pathfinding crosses the map")

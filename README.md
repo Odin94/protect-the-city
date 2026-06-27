@@ -15,6 +15,8 @@ godot --path .
 - Left-click or drag: select workers and inspect buildings
 - Right-click: move selected workers or gather from trees/mines
 - WASD / arrow keys: pan the camera
+- Two-finger touchpad drag: pan the camera
+- Touchpad pinch: zoom
 - Mouse wheel: zoom
 - Middle-mouse drag: pan
 - Space: tactical pause

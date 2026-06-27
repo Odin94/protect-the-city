@@ -360,8 +360,8 @@ func _create_world() -> void:
 			astar.set_point_solid(mountain_cell, true)
 	camera = Camera2D.new()
 	camera.name = "StrategyCamera"
-	camera.position = Vector2(1940, 1120)
-	camera.zoom = Vector2.ONE
+	camera.position = Vector2(1700, 1000)
+	camera.zoom = Vector2.ONE * 1.22
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 9.0
 	camera.limit_left = 0
@@ -370,6 +370,7 @@ func _create_world() -> void:
 	camera.limit_bottom = int(WORLD_SIZE.y)
 	world_container.add_child(camera)
 	camera.make_current()
+	_clamp_camera()
 
 func _create_city() -> void:
 	city = EconomyBuilding.new()
@@ -429,8 +430,11 @@ func _create_hud() -> void:
 	hud_root.theme = ui_theme
 	ui_layer.add_child(hud_root)
 	var top_panel := PanelContainer.new()
-	top_panel.position = Vector2(14, 12)
-	top_panel.size = Vector2(1252, 64)
+	top_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_panel.offset_left = 14
+	top_panel.offset_top = 12
+	top_panel.offset_right = -14
+	top_panel.offset_bottom = 76
 	top_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	hud_root.add_child(top_panel)
 	var top_margin := MarginContainer.new()
@@ -481,8 +485,11 @@ func _create_hud() -> void:
 		build_box.add_child(button)
 
 	context_panel = PanelContainer.new()
-	context_panel.position = Vector2(945, 88)
-	context_panel.size = Vector2(320, 320)
+	context_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	context_panel.offset_left = -334
+	context_panel.offset_top = 88
+	context_panel.offset_right = -14
+	context_panel.offset_bottom = 408
 	context_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	context_panel.visible = false
 	hud_root.add_child(context_panel)
@@ -497,8 +504,11 @@ func _create_hud() -> void:
 	context_margin.add_child(context_box)
 
 	tutorial_panel = PanelContainer.new()
-	tutorial_panel.position = Vector2(350, 90)
-	tutorial_panel.size = Vector2(580, 96)
+	tutorial_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	tutorial_panel.offset_left = -290
+	tutorial_panel.offset_top = 90
+	tutorial_panel.offset_right = 290
+	tutorial_panel.offset_bottom = 186
 	tutorial_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	hud_root.add_child(tutorial_panel)
 	var tutorial_box := VBoxContainer.new()
@@ -549,8 +559,15 @@ func _process_camera(delta: float) -> void:
 		_clamp_camera()
 
 func _clamp_camera() -> void:
-	camera.position.x = clampf(camera.position.x, 640.0 / camera.zoom.x, WORLD_SIZE.x - 640.0 / camera.zoom.x)
-	camera.position.y = clampf(camera.position.y, 360.0 / camera.zoom.y, WORLD_SIZE.y - 360.0 / camera.zoom.y)
+	var half_view := get_viewport().get_visible_rect().size * 0.5 / camera.zoom
+	if half_view.x * 2.0 >= WORLD_SIZE.x:
+		camera.position.x = WORLD_SIZE.x * 0.5
+	else:
+		camera.position.x = clampf(camera.position.x, half_view.x, WORLD_SIZE.x - half_view.x)
+	if half_view.y * 2.0 >= WORLD_SIZE.y:
+		camera.position.y = WORLD_SIZE.y * 0.5
+	else:
+		camera.position.y = clampf(camera.position.y, half_view.y, WORLD_SIZE.y - half_view.y)
 
 func _process_wave(delta: float) -> void:
 	if wave_director.has_pending_spawn():
@@ -750,10 +767,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_speed(2.0)
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-			camera.zoom = (camera.zoom * 1.12).clamp(Vector2.ONE * 0.65, Vector2.ONE * 1.6)
+			camera.zoom = (camera.zoom * 1.12).clamp(Vector2.ONE * 0.85, Vector2.ONE * 2.0)
 			_clamp_camera()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			camera.zoom = (camera.zoom / 1.12).clamp(Vector2.ONE * 0.65, Vector2.ONE * 1.6)
+			camera.zoom = (camera.zoom / 1.12).clamp(Vector2.ONE * 0.85, Vector2.ONE * 2.0)
 			_clamp_camera()
 		elif event.button_index == MOUSE_BUTTON_MIDDLE:
 			camera_dragging = event.pressed
@@ -779,6 +796,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				_cancel_placement()
 			else:
 				_issue_worker_command(_mouse_world_position())
+	if event is InputEventPanGesture:
+		camera.position += event.delta * 42.0 / camera.zoom.x
+		_clamp_camera()
+		get_viewport().set_input_as_handled()
+	if event is InputEventMagnifyGesture:
+		camera.zoom = (camera.zoom * event.factor).clamp(Vector2.ONE * 0.85, Vector2.ONE * 2.0)
+		_clamp_camera()
+		get_viewport().set_input_as_handled()
 	if event is InputEventMouseMotion:
 		if camera_dragging:
 			camera.position -= event.relative / camera.zoom.x
@@ -1068,7 +1093,7 @@ func show_controls() -> void:
 	title.add_theme_font_size_override("font_size", 30)
 	box.add_child(title)
 	var text := Label.new()
-	text.text = "Left click / drag — select workers or inspect buildings\nRight click — move selected workers or gather a resource\nWASD / arrows — move camera\nMouse wheel — zoom\nMiddle mouse drag — pan camera\nSpace — tactical planning pause\n1 / 2 — simulation speed\nEscape — pause menu or cancel placement"
+	text.text = "Left click / drag — select workers or inspect buildings\nRight click — move selected workers or gather a resource\nWASD / arrows — move camera\nTwo-finger touchpad drag — pan camera\nTouchpad pinch or mouse wheel — zoom\nMiddle mouse drag — pan camera\nSpace — tactical planning pause\n1 / 2 — simulation speed\nEscape — pause menu or cancel placement"
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(text)
