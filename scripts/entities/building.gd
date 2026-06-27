@@ -28,6 +28,8 @@ func setup(p_definition: BuildingDefinition, p_game: Node) -> void:
 
 func _process(delta: float) -> void:
 	z_index = int(global_position.y)
+	if not game.is_economy_tick_active():
+		return
 	if not is_constructed:
 		construction_progress += delta
 		if construction_progress >= definition.build_time:

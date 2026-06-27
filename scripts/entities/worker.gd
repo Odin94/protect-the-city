@@ -36,6 +36,10 @@ func setup(p_game: Node, texture: Texture2D) -> void:
 
 func _physics_process(delta: float) -> void:
 	z_index = int(global_position.y)
+	if not game.is_economy_tick_active():
+		velocity = Vector2.ZERO
+		queue_redraw()
+		return
 	match state:
 		State.MOVING, State.TO_RESOURCE, State.TO_DROPOFF:
 			_follow_path()

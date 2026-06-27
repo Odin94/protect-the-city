@@ -40,6 +40,8 @@ func _test_catalog() -> void:
 	_check(catalog.waves[9].enemies.has(&"boss"), "the final wave contains the boss")
 	_check(catalog.towers[&"ballista"].armor_pierce > 0.0, "ballista has armor piercing")
 	_check(catalog.towers[&"bombard"].splash_radius > 0.0, "bombard has splash damage")
+	_check(catalog.towers[&"archer"].attack_range >= 400.0, "tower ranges support the wider battlefield")
+	_check(catalog.towers[&"archer"].attack_interval <= 0.25, "archer attack speed supports large waves")
 
 func _test_game_integration() -> void:
 	var scene: PackedScene = load("res://main.tscn")
@@ -68,6 +70,9 @@ func _test_game_integration() -> void:
 			break
 	worker.command_gather(tree)
 	_check(worker.state == WorkerUnit.State.TO_RESOURCE, "gather command enters the worker gathering state machine")
+	var worker_position := worker.global_position
+	worker._physics_process(1.0)
+	_check(worker.global_position == worker_position, "workers hold queued orders outside active waves")
 	var wood_before: int = game.bank.wood
 	worker.cargo_kind = &"wood"
 	worker.cargo_amount = 20
@@ -132,9 +137,11 @@ func _test_game_integration() -> void:
 	_check(get_nodes_in_group("workers").size() == 1 and game.stats[&"workers_lost"] == 1, "worker death removes the unit and updates analytics")
 	game._train_worker()
 	game.training_remaining = 0.01
+	game.state = game.SessionState.WAVE
 	game._process(0.02)
 	await process_frame
 	_check(get_nodes_in_group("workers").size() == 2, "city hall training replaces a lost worker")
+	game.state = game.SessionState.TUTORIAL
 
 	game.toggle_tactical_pause()
 	_check(paused, "tactical pause stops the simulation tree")

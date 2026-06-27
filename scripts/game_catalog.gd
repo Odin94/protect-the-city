@@ -71,9 +71,9 @@ func _tower(
 	return item
 
 func _create_towers() -> void:
-	towers[&"archer"] = _tower(&"archer", "Archer Tower", 70, 40, 14.0, 0.65, 220.0, 1, Color("#f4d35e"))
-	towers[&"ballista"] = _tower(&"ballista", "Ballista Tower", 110, 70, 55.0, 1.8, 280.0, 5, Color("#8fd3ff"), 0.65)
-	towers[&"bombard"] = _tower(&"bombard", "Bombard Tower", 130, 90, 40.0, 2.2, 200.0, 12, Color("#ff8b5c"), 0.0, 80.0)
+	towers[&"archer"] = _tower(&"archer", "Archer Tower", 70, 40, 38.0, 0.24, 440.0, 1, Color("#f4d35e"))
+	towers[&"ballista"] = _tower(&"ballista", "Ballista Tower", 110, 70, 150.0, 0.65, 520.0, 5, Color("#8fd3ff"), 0.75)
+	towers[&"bombard"] = _tower(&"bombard", "Bombard Tower", 130, 90, 110.0, 0.80, 420.0, 12, Color("#ff8b5c"), 0.0, 120.0)
 
 func _enemy(
 	id: StringName,

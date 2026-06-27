@@ -525,7 +525,7 @@ func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	stats[&"elapsed_time"] += delta
-	if training_remaining > 0.0:
+	if training_remaining > 0.0 and is_economy_tick_active():
 		training_remaining -= delta
 		if training_remaining <= 0.0:
 			_spawn_worker(cell_to_world(Vector2i(40, 25)))
@@ -879,7 +879,7 @@ func _refresh_context() -> void:
 		_add_context_title(selected_building.definition.display_name)
 		_add_context_label("Health: %d / %d" % [selected_building.health, selected_building.definition.max_health])
 		if selected_building.definition.id == &"city_hall":
-			var train_text := "Training: %.1fs" % training_remaining if training_remaining > 0.0 else "Train Worker\n%d Gold · 8 seconds" % WORKER_COST
+			var train_text := "Training: %.1fs%s" % [training_remaining, "" if is_economy_tick_active() else " · starts next wave"] if training_remaining > 0.0 else "Train Worker\n%d Gold · 8 wave-seconds" % WORKER_COST
 			_add_context_button(train_text, _train_worker, training_remaining > 0.0)
 		else:
 			if selected_building.health < selected_building.definition.max_health and selected_building.repair_remaining <= 0.0:
@@ -955,7 +955,7 @@ func _repair_selected_building() -> void:
 	var repair_cost := build_manager.repair_cost(selected_building)
 	if bank.spend(repair_cost):
 		selected_building.begin_repair()
-		_show_message("Repairs underway.")
+		_show_message("Repairs underway." if is_economy_tick_active() else "Repair queued for the next wave.")
 	else:
 		_show_message("Repair needs %s" % repair_cost.as_text())
 
@@ -982,7 +982,11 @@ func _train_worker() -> void:
 		return
 	if bank.spend(ResourceCost.new(WORKER_COST, 0)):
 		training_remaining = 8.0
+		_show_message("Worker training started." if is_economy_tick_active() else "Worker queued for the next wave.")
 		_refresh_context()
+
+func is_economy_tick_active() -> bool:
+	return game_active and state == SessionState.WAVE and not get_tree().paused
 
 func toggle_tactical_pause() -> void:
 	if state in [SessionState.VICTORY, SessionState.DEFEAT]:
