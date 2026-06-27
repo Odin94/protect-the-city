@@ -17,7 +17,7 @@ func can_place(cell: Vector2i, definition: BuildingDefinition) -> bool:
 			if not astar.region.has_point(current) or astar.is_point_solid(current):
 				return false
 	var center := (Vector2(cell) + Vector2(definition.footprint) * 0.5) * GameWorld.CELL_SIZE
-	if world.point_near_road(center, 105.0):
+	if world.point_near_road(center, 132.0) or world.point_near_mountain(center):
 		return false
 	for pad_position in pad_positions:
 		if center.distance_to(pad_position) < 115.0:

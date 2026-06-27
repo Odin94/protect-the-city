@@ -19,12 +19,16 @@ var attack_timer := 0.0
 var retarget_timer := 0.0
 var sprite: Sprite2D
 var progress := 0.0
+var lane_offset := 0.0
 
 func setup(p_game: Node, p_definition: EnemyDefinition, path: PackedVector2Array) -> void:
 	game = p_game
 	definition = p_definition
 	lane_path = path
-	global_position = lane_path[0]
+	var first_direction := (lane_path[1] - lane_path[0]).normalized()
+	var perpendicular := Vector2(-first_direction.y, first_direction.x)
+	lane_offset = randf_range(-40.0, 40.0)
+	global_position = lane_path[0] + perpendicular * lane_offset + first_direction * randf_range(-24.0, 10.0)
 	health = definition.max_health
 	sprite = Sprite2D.new()
 	sprite.texture = load(definition.texture_path)
@@ -53,6 +57,8 @@ func _process(delta: float) -> void:
 			_follow_diversion(delta)
 		State.ATTACKING:
 			_attack(delta)
+	if state != State.DEAD:
+		_apply_swarm_separation(delta)
 	queue_redraw()
 
 func _follow_lane(delta: float) -> void:
@@ -61,7 +67,7 @@ func _follow_lane(delta: float) -> void:
 		state = State.ATTACKING
 		reached_city.emit(self)
 		return
-	var target := lane_path[lane_index]
+	var target := _offset_lane_target(lane_index)
 	var offset := target - global_position
 	if offset.length() < 8.0:
 		lane_index += 1
@@ -70,6 +76,37 @@ func _follow_lane(delta: float) -> void:
 	var motion := offset.normalized() * definition.speed * delta
 	global_position += motion
 	sprite.flip_h = motion.x < 0.0
+
+func _offset_lane_target(index: int) -> Vector2:
+	var previous_index := maxi(0, index - 1)
+	var direction := (lane_path[index] - lane_path[previous_index]).normalized()
+	if direction == Vector2.ZERO and index + 1 < lane_path.size():
+		direction = (lane_path[index + 1] - lane_path[index]).normalized()
+	return lane_path[index] + Vector2(-direction.y, direction.x) * lane_offset
+
+func _apply_swarm_separation(delta: float) -> void:
+	var push := Vector2.ZERO
+	var neighbor_count := 0
+	var desired_spacing := 24.0 * definition.scale_factor
+	for node in get_tree().get_nodes_in_group("enemies"):
+		var other := node as EnemyUnit
+		if other == self or not is_instance_valid(other) or other.state == State.DEAD:
+			continue
+		var offset := global_position - other.global_position
+		var distance_squared := offset.length_squared()
+		var combined_spacing := desired_spacing + 12.0 * other.definition.scale_factor
+		if distance_squared >= combined_spacing * combined_spacing:
+			continue
+		var distance := sqrt(maxf(distance_squared, 0.001))
+		var direction := offset / distance
+		if distance_squared < 0.01:
+			var angle := float(get_instance_id() % 360) * PI / 180.0
+			direction = Vector2.from_angle(angle)
+		push += direction * (1.0 - distance / combined_spacing)
+		neighbor_count += 1
+	if neighbor_count > 0:
+		push /= float(neighbor_count)
+		global_position += push.limit_length(definition.speed * 0.42) * definition.speed * 0.42 * delta
 
 func _follow_diversion(delta: float) -> void:
 	if not is_instance_valid(attack_target):

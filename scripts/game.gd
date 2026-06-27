@@ -3,9 +3,9 @@ extends Node
 enum SessionState { MENU, TUTORIAL, PREPARATION, WAVE, VICTORY, DEFEAT }
 
 const CELL_SIZE := 64.0
-const GRID_SIZE := Vector2i(48, 30)
-const WORLD_SIZE := Vector2(48, 30) * CELL_SIZE
-const CITY_POSITION := Vector2(43.5, 25.5) * CELL_SIZE
+const GRID_SIZE := Vector2i(40, 24)
+const WORLD_SIZE := Vector2(GRID_SIZE) * CELL_SIZE
+const CITY_POSITION := Vector2(35.5, 19.5) * CELL_SIZE
 const WORKER_COST := 50
 const BASE_WORKER_CAP := 5
 const MAX_CITY_HEALTH := 1000.0
@@ -309,36 +309,36 @@ func _setup_astar() -> void:
 	astar.update()
 
 func _setup_map_data() -> void:
-	var city_gate := Vector2(42.0, 24.5) * CELL_SIZE
+	var city_gate := Vector2(34.0, 18.5) * CELL_SIZE
 	lanes = [
 		PackedVector2Array([
-			Vector2(8.5, -0.5) * CELL_SIZE,
-			Vector2(8.5, 7.5) * CELL_SIZE,
-			Vector2(16.5, 7.5) * CELL_SIZE,
-			Vector2(16.5, 15.5) * CELL_SIZE,
-			Vector2(32.5, 15.5) * CELL_SIZE,
+			Vector2(6.5, -0.5) * CELL_SIZE,
+			Vector2(6.5, 5.5) * CELL_SIZE,
+			Vector2(13.5, 5.5) * CELL_SIZE,
+			Vector2(13.5, 12.0) * CELL_SIZE,
+			Vector2(26.0, 12.0) * CELL_SIZE,
 			city_gate,
 		]),
 		PackedVector2Array([
-			Vector2(-0.5, 14.5) * CELL_SIZE,
-			Vector2(11.5, 14.5) * CELL_SIZE,
-			Vector2(11.5, 20.5) * CELL_SIZE,
-			Vector2(31.5, 20.5) * CELL_SIZE,
+			Vector2(-0.5, 11.0) * CELL_SIZE,
+			Vector2(8.5, 11.0) * CELL_SIZE,
+			Vector2(8.5, 16.0) * CELL_SIZE,
+			Vector2(26.0, 16.0) * CELL_SIZE,
 			city_gate,
 		]),
 		PackedVector2Array([
-			Vector2(35.5, -0.5) * CELL_SIZE,
-			Vector2(35.5, 9.5) * CELL_SIZE,
-			Vector2(28.5, 9.5) * CELL_SIZE,
-			Vector2(28.5, 18.5) * CELL_SIZE,
-			Vector2(36.5, 18.5) * CELL_SIZE,
+			Vector2(29.5, -0.5) * CELL_SIZE,
+			Vector2(29.5, 7.5) * CELL_SIZE,
+			Vector2(23.5, 7.5) * CELL_SIZE,
+			Vector2(23.5, 14.0) * CELL_SIZE,
+			Vector2(29.0, 14.0) * CELL_SIZE,
 			city_gate,
 		]),
 	]
 	pad_positions = [
-		Vector2(6.7, 6.0), Vector2(11.0, 9.1), Vector2(14.8, 12.0), Vector2(20.0, 14.0),
-		Vector2(5.0, 12.8), Vector2(13.0, 18.5), Vector2(21.0, 22.0), Vector2(30.0, 22.0),
-		Vector2(33.5, 7.7), Vector2(30.3, 12.0), Vector2(31.0, 17.0), Vector2(38.0, 20.0),
+		Vector2(4.4, 4.4), Vector2(9.7, 7.0), Vector2(11.6, 10.0), Vector2(17.5, 10.4),
+		Vector2(3.5, 9.2), Vector2(10.4, 14.2), Vector2(17.0, 17.8), Vector2(25.0, 17.8),
+		Vector2(27.8, 5.7), Vector2(25.5, 9.4), Vector2(25.5, 12.7), Vector2(31.0, 15.8),
 	]
 	for index in range(pad_positions.size()):
 		pad_positions[index] *= CELL_SIZE
@@ -355,9 +355,12 @@ func _create_world() -> void:
 	entity_layer = Node2D.new()
 	entity_layer.y_sort_enabled = true
 	world_container.add_child(entity_layer)
+	for mountain_cell in world.mountain_cells:
+		if astar.region.has_point(mountain_cell):
+			astar.set_point_solid(mountain_cell, true)
 	camera = Camera2D.new()
 	camera.name = "StrategyCamera"
-	camera.position = Vector2(2390, 1500)
+	camera.position = Vector2(1940, 1120)
 	camera.zoom = Vector2.ONE
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 9.0
@@ -377,7 +380,7 @@ func _create_city() -> void:
 	city.sprite.modulate = Color.WHITE
 	city.sprite.scale = Vector2.ONE * 2.1
 	entity_layer.add_child(city)
-	var top_left := Vector2i(42, 24)
+	var top_left := Vector2i(34, 18)
 	for y in range(3):
 		for x in range(3):
 			var cell := top_left + Vector2i(x, y)
@@ -386,8 +389,8 @@ func _create_city() -> void:
 
 func _create_resources() -> void:
 	var tree_clusters := [
-		[Vector2i(39, 27), Vector2i(40, 27), Vector2i(38, 28), Vector2i(41, 28)],
-		[Vector2i(21, 24), Vector2i(22, 24), Vector2i(23, 25), Vector2i(21, 26), Vector2i(24, 26)],
+		[Vector2i(31, 21), Vector2i(32, 21), Vector2i(30, 22), Vector2i(33, 22)],
+		[Vector2i(19, 19), Vector2i(20, 19), Vector2i(21, 20), Vector2i(19, 21), Vector2i(22, 21)],
 		[Vector2i(3, 4), Vector2i(5, 4), Vector2i(4, 5), Vector2i(6, 6), Vector2i(3, 7), Vector2i(5, 7)],
 	]
 	var texture_numbers := [1, 2, 3, 4]
@@ -397,8 +400,8 @@ func _create_resources() -> void:
 			var texture: Texture2D = load("res://assets/kenney/medieval/environment/medievalEnvironment_%02d.png" % texture_numbers[tree_index % texture_numbers.size()])
 			_create_resource(&"wood", cell, 180 if tree_index < 4 else 240, texture)
 			tree_index += 1
-	_create_resource(&"gold", Vector2i(36, 26), 900, load("res://assets/kenney/medieval/environment/medievalEnvironment_19.png"))
-	_create_resource(&"gold", Vector2i(18, 5), 1600, load("res://assets/kenney/medieval/environment/medievalEnvironment_19.png"))
+	_create_resource(&"gold", Vector2i(29, 21), 900, load("res://assets/kenney/medieval/environment/medievalEnvironment_19.png"))
+	_create_resource(&"gold", Vector2i(16, 4), 1600, load("res://assets/kenney/medieval/environment/medievalEnvironment_19.png"))
 
 func _create_resource(kind: StringName, cell: Vector2i, amount: int, texture: Texture2D) -> void:
 	var node := HarvestResourceNode.new()
@@ -408,8 +411,8 @@ func _create_resource(kind: StringName, cell: Vector2i, amount: int, texture: Te
 	astar.set_point_solid(cell, true)
 
 func _create_workers() -> void:
-	_spawn_worker(cell_to_world(Vector2i(39, 25)))
-	_spawn_worker(cell_to_world(Vector2i(40, 26)))
+	_spawn_worker(cell_to_world(Vector2i(31, 18)))
+	_spawn_worker(cell_to_world(Vector2i(32, 19)))
 
 func _spawn_worker(position: Vector2) -> void:
 	var worker := WorkerUnit.new()
@@ -528,7 +531,7 @@ func _process(delta: float) -> void:
 	if training_remaining > 0.0 and is_economy_tick_active():
 		training_remaining -= delta
 		if training_remaining <= 0.0:
-			_spawn_worker(cell_to_world(Vector2i(40, 25)))
+			_spawn_worker(cell_to_world(Vector2i(32, 18)))
 			_refresh_context()
 	if state == SessionState.PREPARATION and prep_time >= 0.0:
 		prep_time -= delta

@@ -101,11 +101,11 @@ func _enemy(
 	return item
 
 func _create_enemies() -> void:
-	enemies[&"grunt"] = _enemy(&"grunt", "Grunt", 80.0, 65.0, 0.0, 10, 15.0, 7)
-	enemies[&"runner"] = _enemy(&"runner", "Runner", 45.0, 110.0, 0.0, 9, 10.0, 10)
-	enemies[&"raider"] = _enemy(&"raider", "Raider", 110.0, 80.0, 0.05, 15, 18.0, 8, true)
-	enemies[&"brute"] = _enemy(&"brute", "Armored Brute", 280.0, 45.0, 0.35, 30, 35.0, 9, false, 1.15)
-	enemies[&"boss"] = _enemy(&"boss", "Warlord", 2500.0, 35.0, 0.2, 200, 80.0, 11, false, 1.65)
+	enemies[&"grunt"] = _enemy(&"grunt", "Grunt", 95.0, 105.0, 0.0, 5, 12.0, 7)
+	enemies[&"runner"] = _enemy(&"runner", "Runner", 55.0, 170.0, 0.0, 4, 8.0, 10)
+	enemies[&"raider"] = _enemy(&"raider", "Raider", 130.0, 130.0, 0.05, 8, 15.0, 8, true)
+	enemies[&"brute"] = _enemy(&"brute", "Armored Brute", 340.0, 75.0, 0.35, 16, 30.0, 9, false, 1.15)
+	enemies[&"boss"] = _enemy(&"boss", "Warlord", 4000.0, 55.0, 0.2, 200, 70.0, 11, false, 1.65)
 
 func _wave(number: int, contents: Dictionary[StringName, int], interval: float = 0.8) -> WaveDefinition:
 	var item := WaveDefinition.new()
@@ -116,14 +116,14 @@ func _wave(number: int, contents: Dictionary[StringName, int], interval: float =
 
 func _create_waves() -> void:
 	waves = [
-		_wave(1, {&"grunt": 12}, 0.9),
-		_wave(2, {&"grunt": 20}, 0.8),
-		_wave(3, {&"runner": 12, &"grunt": 8}, 0.72),
-		_wave(4, {&"raider": 8, &"grunt": 12}, 0.8),
-		_wave(5, {&"brute": 6, &"grunt": 16}, 0.85),
-		_wave(6, {&"runner": 16, &"brute": 8}, 0.68),
-		_wave(7, {&"raider": 12, &"grunt": 18}, 0.7),
-		_wave(8, {&"brute": 12, &"runner": 18}, 0.7),
-		_wave(9, {&"brute": 10, &"raider": 12, &"grunt": 20}, 0.62),
-		_wave(10, {&"boss": 1, &"brute": 12, &"runner": 16, &"raider": 8}, 0.7),
+		_wave(1, {&"grunt": 30}, 0.28),
+		_wave(2, {&"grunt": 45}, 0.24),
+		_wave(3, {&"runner": 35, &"grunt": 25}, 0.20),
+		_wave(4, {&"raider": 20, &"grunt": 40}, 0.22),
+		_wave(5, {&"brute": 15, &"grunt": 50}, 0.23),
+		_wave(6, {&"runner": 50, &"brute": 20}, 0.18),
+		_wave(7, {&"raider": 30, &"grunt": 55}, 0.18),
+		_wave(8, {&"brute": 30, &"runner": 55}, 0.17),
+		_wave(9, {&"brute": 28, &"raider": 35, &"grunt": 60}, 0.15),
+		_wave(10, {&"boss": 1, &"brute": 30, &"runner": 60, &"raider": 30}, 0.15),
 	]

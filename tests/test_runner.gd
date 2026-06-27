@@ -42,6 +42,9 @@ func _test_catalog() -> void:
 	_check(catalog.towers[&"bombard"].splash_radius > 0.0, "bombard has splash damage")
 	_check(catalog.towers[&"archer"].attack_range >= 400.0, "tower ranges support the wider battlefield")
 	_check(catalog.towers[&"archer"].attack_interval <= 0.25, "archer attack speed supports large waves")
+	_check(catalog.enemies[&"grunt"].speed >= 100.0, "baseline enemies move at swarm speed")
+	_check(catalog.waves[0].enemies[&"grunt"] >= 30, "the first wave establishes a crowd immediately")
+	_check(catalog.waves[9].enemies.values().reduce(func(total: int, count: int) -> int: return total + count, 0) >= 120, "the final wave is a large swarm")
 
 func _test_game_integration() -> void:
 	var scene: PackedScene = load("res://main.tscn")
@@ -55,6 +58,8 @@ func _test_game_integration() -> void:
 	_check(game.game_active, "starting from the menu creates a game session")
 	_check(game.lanes.size() == 3, "the map has three enemy lanes")
 	_check(game.pad_positions.size() == 12, "the map has twelve defense pads")
+	_check(game.GRID_SIZE == Vector2i(40, 24), "the first map uses the smaller forty by twenty-four grid")
+	_check(game.world.mountain_cells.size() >= 8, "the path valleys are surrounded by mountain features")
 	_check(get_nodes_in_group("workers").size() == 2, "a run starts with two workers")
 	_check(get_nodes_in_group("resource_nodes").size() == 17, "the map has three tree clusters and two mines")
 	_check(game.bank.gold == 250 and game.bank.wood == 200, "starting resources match the design")
@@ -93,12 +98,21 @@ func _test_game_integration() -> void:
 	game._upgrade_selected_tower()
 	_check(tower.level == 2, "tower upgrades consume resources and increase level")
 	game._spawn_enemy(&"grunt")
-	var target_enemy: EnemyUnit = get_nodes_in_group("enemies")[0]
-	target_enemy.global_position = tower.global_position + Vector2(100, 0)
-	var health_before := target_enemy.health
+	game._spawn_enemy(&"grunt")
+	var farther_enemy: EnemyUnit = get_nodes_in_group("enemies")[0]
+	var closer_enemy: EnemyUnit = get_nodes_in_group("enemies")[1]
+	var toward_base := tower.global_position.direction_to(game.city.global_position)
+	farther_enemy.global_position = tower.global_position - toward_base * 150.0
+	closer_enemy.global_position = tower.global_position + toward_base * 150.0
+	var farther_health := farther_enemy.health
+	var closer_health := closer_enemy.health
 	tower.attack_timer = 0.0
 	tower._process(0.1)
-	_check(target_enemy.health < health_before, "tower cadence acquires and damages an in-range enemy")
+	_check(closer_enemy.health < closer_health and farther_enemy.health == farther_health, "towers focus the in-range enemy closest to the city")
+	farther_enemy.global_position = closer_enemy.global_position
+	var stacked_position := farther_enemy.global_position
+	farther_enemy._apply_swarm_separation(0.5)
+	_check(farther_enemy.global_position != stacked_position, "overlapping enemies softly push apart")
 
 	var valid_cell := Vector2i(-1, -1)
 	for y in range(2, 28):
@@ -125,8 +139,8 @@ func _test_game_integration() -> void:
 
 	game._spawn_enemy(&"raider")
 	await process_frame
-	_check(get_nodes_in_group("enemies").size() == 2, "wave spawning creates enemies")
-	var raider: EnemyUnit = get_nodes_in_group("enemies")[1]
+	_check(get_nodes_in_group("enemies").size() == 3, "wave spawning creates enemies")
+	var raider: EnemyUnit = get_nodes_in_group("enemies")[2]
 	raider.global_position = get_nodes_in_group("workers")[0].global_position + Vector2(180, 0)
 	var raider_target: Node = game.find_raider_target(raider.global_position)
 	_check(raider_target != null, "raiders can acquire a vulnerable economy target")
